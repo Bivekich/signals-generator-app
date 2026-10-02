@@ -5,7 +5,7 @@ using System.Collections.Generic;   // List<> — список, который �
 using System.Globalization;         // CultureInfo — как читать числа с точкой (0.5)
 using System.IO;                    // StreamReader / StreamWriter — читать и писать файлы
 using System.Windows;               // Window, MessageBox — окна WPF
-using System.Windows.Controls;
+using System.Windows.Controls;      // TextBox, Button и другие контролы
 using System.Windows.Controls;      // TextBox, Button и другие контролы
 using SignalProcessing.Core;
 
