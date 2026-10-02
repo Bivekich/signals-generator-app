@@ -6,7 +6,6 @@ using System.Globalization;         // CultureInfo — как читать чи�
 using System.IO;                    // StreamReader / StreamWriter — читать и писать файлы
 using System.Windows;               // Window, MessageBox — окна WPF
 using System.Windows.Controls;      // TextBox, Button и другие контролы
-using System.Windows.Controls;      // TextBox, Button и другие контролы
 using SignalProcessing.Core;
 
 namespace SignalGenerator.App // namespace = «общая папка имён», чтобы классы проекта были вместе
