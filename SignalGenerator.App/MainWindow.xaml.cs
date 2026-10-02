@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;              // OpenFileDialog / SaveFileDialog — окошки выбора файла
+using Microsoft.Win32;              // OpenFileDialog / SaveFileDialog — окошки выбора файла
 using System;                       // базовые типы: Math, EventArgs
 using ScottPlot;                    // библиотека для рисования графиков
 using System.Collections.Generic;   // List<> — список, который умеет расти
@@ -6,7 +6,8 @@ using System.Globalization;         // CultureInfo — как читать чи�
 using System.IO;                    // StreamReader / StreamWriter — читать и писать файлы
 using System.Windows;               // Window, MessageBox — окна WPF
 using System.Windows.Controls;
-using SignalProcessing.Core;      // TextBox, Button и другие контролы
+using System.Windows.Controls;      // TextBox, Button и другие контролы
+using SignalProcessing.Core;
 
 namespace SignalGenerator.App // namespace = «общая папка имён», чтобы классы проекта были вместе
 {
