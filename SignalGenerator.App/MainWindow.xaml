@@ -172,15 +172,18 @@
                         VerticalAlignment="Center" Click="Button_LoadMarkers"/>
             </StackPanel>
 
-            <!-- StackPanel = ряд "Сумма" и "Склейка" -->
+            <!-- StackPanel = ряд "Сумма", "Склейка" и ресамплинг -->
             <!-- DockPanel.Dock="Bottom" = прижать этот ряд к НИЗУ правой панели -->
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Height="40">
-                <!-- Button суммы сигналов. Click → Button_Sum -->
                 <Button Content="Сумма" Width="70" Margin="10,0,0,0"
                         VerticalAlignment="Center" Click="Button_Sum"/>
-                <!-- Button склейки сигналов. Click → Button_Skley -->
                 <Button Content="Склейка" Width="70" Margin="10,0,0,0"
                         VerticalAlignment="Center" Click="Button_Skley"/>
+                <Button Content="Изменить частоту" Width="120" Margin="10,0,0,0"
+                        VerticalAlignment="Center" Click="Button_Resample"/>
+                <Label Content="Нов.Гц:" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                <TextBox x:Name="newfreq_textBox" Text="100" Width="45" Height="20"
+                         VerticalAlignment="Center" Margin="4,0,0,0"/>
             </StackPanel>
 
             <!-- StackPanel = ряд управления: сброс, удалить, файл сигнала -->
