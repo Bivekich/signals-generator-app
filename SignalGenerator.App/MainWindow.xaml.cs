@@ -22,76 +22,94 @@ namespace SignalGenerator.App // namespace = «общая папка имён»,
         // Это индексы точек в массиве, НЕ секунды
         private List<(int start, int end)> outOfRangeMarkers = new List<(int, int)>();
 
-        // Конструктор = вызывается автоматически, когда окно создаётся
         public MainWindow()
         {
-            // InitializeComponent строит интерфейс из MainWindow.xaml
             InitializeComponent();
+            SignalTypeComboBox.ItemsSource = Enum.GetValues(typeof(SignalType));
+            SignalTypeComboBox.SelectedIndex = 0;
         }
 
-        // addSignal = наша вспомогательная функция: сохранить сигнал + нарисовать
         private void addSignal(SingleChannelSignal signal)
         {
-            signalList.Add(signal); // Add = добавить элемент в КОНЕЦ списка
-            // ScatterLine = нарисовать линию по точкам. X=время, Y=значения
+            signalList.Add(signal);
             WpfPlot1.Plot.Add.ScatterLine(signal.TimeTick, signal.Data);
-            WpfPlot1.Plot.Axes.AutoScale(); // AutoScale = подогнать оси под данные
-            WpfPlot1.Refresh();             // Refresh = перерисовать картинку на экране
+            WpfPlot1.Plot.Axes.AutoScale();
+            WpfPlot1.Refresh();
         }
 
-        // Этот метод вызывается, когда нажали кнопку Sin (см. Click в XAML)
-        // object sender = кто нажал (кнопка). RoutedEventArgs e = доп.инфо о событии (нам не важно)
-        private void Button_Click_Sin(object sender, RoutedEventArgs e)
+        private void SignalTypeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // float = тип «число с точкой» (20, 0.5, -1.2)
-            // len = имя переменной (длина сигнала в секундах)
-            // float.Parse(...) = превратить ТЕКСТ в ЧИСЛО
-            // len_textBox.Text = то, что сейчас написано в поле на экране (это строка!)
-            // CultureInfo.InvariantCulture = читать точку как десятичный знак (0.5), а не зависеть от Windows
-            float len = float.Parse(len_textBox.Text, CultureInfo.InvariantCulture);
+            if (SignalTypeComboBox.SelectedItem == null)
+                return;
 
-            // То же самое: читаем частоту из поля freq_textBox и делаем из текста число
-            float freq = float.Parse(freq_textBox.Text, CultureInfo.InvariantCulture);
-
-            // Читаем период синуса из period_textBox → число
-            float period = float.Parse(period_textBox.Text, CultureInfo.InvariantCulture);
-
-            // Читаем фазу (сдвиг) из phase_textBox → число
-            float phase = float.Parse(phase_textBox.Text, CultureInfo.InvariantCulture);
-
-            // Читаем масштаб (высоту волны) из scale_textBox → число
-            float scale = float.Parse(scale_textBox.Text, CultureInfo.InvariantCulture);
-
-            // Tools.Sin(...) = создать синус. addSignal(...) = добавить на график
-            addSignal(Tools.Sin(len, freq, period, phase, scale));
+            SignalType type = (SignalType)SignalTypeComboBox.SelectedItem;
+            SinePanel.Visibility = type == SignalType.Sine ? Visibility.Visible : Visibility.Collapsed;
+            LinePanel.Visibility = type == SignalType.Line ? Visibility.Visible : Visibility.Collapsed;
+            NoisePanel.Visibility = type == SignalType.Noise ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        // Метод кнопки "Прямая"
-        private void Button_Click_Line(object sender, RoutedEventArgs e)
+        private GeneratorParameters ReadParameters(SignalType type)
         {
-            // float.Parse = текст из поля → число. len = длина в секундах
-            float len = float.Parse(len_textBox.Text, CultureInfo.InvariantCulture);
-            // freq = частота дискретизации (сколько точек в секунду)
-            float freq = float.Parse(freq_textBox.Text, CultureInfo.InvariantCulture);
-            // k = наклон прямой (y = k*t + b)
-            float k = float.Parse(k_textBox.Text, CultureInfo.InvariantCulture);
-            // b = сдвиг прямой вверх/вниз
-            float b = float.Parse(b_textBox.Text, CultureInfo.InvariantCulture);
-            // Tools.Line = сгенерировать прямую, addSignal = нарисовать
-            addSignal(Tools.Line(len, freq, k, b));
+            switch (type)
+            {
+                case SignalType.Sine:
+                    if (!TryParseField(period_textBox, "Период", out float period) ||
+                        !TryParseField(phase_textBox, "Фаза", out float phase) ||
+                        !TryParseField(scale_textBox, "Амплитуда", out float amplitude))
+                        return null;
+                    return new SineParameters { Period = period, Phase = phase, Amplitude = amplitude };
+
+                case SignalType.Line:
+                    if (!TryParseField(k_textBox, "k", out float k) ||
+                        !TryParseField(b_textBox, "b", out float b))
+                        return null;
+                    return new LineParameters { K = k, B = b };
+
+                case SignalType.Noise:
+                    if (!TryParseField(amplitude_textBox, "Размах", out float range))
+                        return null;
+                    return new NoiseParameters { Range = range };
+
+                default:
+                    MessageBox.Show("Неизвестный тип сигнала.", "Генерация");
+                    return null;
+            }
         }
 
-        // Метод кнопки "Шум"
-        private void Button_Click_Noise(object sender, RoutedEventArgs e)
+        private static bool TryParseField(TextBox box, string name, out float value)
         {
-            // Текст из поля длины → число float
-            float len = float.Parse(len_textBox.Text, CultureInfo.InvariantCulture);
-            // Текст из поля частоты → число float
-            float freq = float.Parse(freq_textBox.Text, CultureInfo.InvariantCulture);
-            // Текст из поля амплитуды → число float (насколько сильный шум)
-            float amplitude = float.Parse(amplitude_textBox.Text, CultureInfo.InvariantCulture);
-            // Tools.Noise = случайный шум, addSignal = нарисовать
-            addSignal(Tools.Noise(len, freq, amplitude));
+            if (float.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                return true;
+
+            MessageBox.Show($"Некорректное значение поля «{name}».", "Генерация");
+            value = 0;
+            return false;
+        }
+
+        private void Button_Generate(object sender, RoutedEventArgs e)
+        {
+            if (SignalTypeComboBox.SelectedItem == null)
+                return;
+
+            if (!TryParseField(freq_textBox, "Частота", out float samplingRate) ||
+                !TryParseField(len_textBox, "Длина", out float duration))
+                return;
+
+            SignalType selectedType = (SignalType)SignalTypeComboBox.SelectedItem;
+            GeneratorParameters parameters = ReadParameters(selectedType);
+            if (parameters == null)
+                return;
+
+            try
+            {
+                var generator = SignalGeneratorFactory.Create(parameters);
+                var signal = generator.Generate(new SamplingParameters(samplingRate, duration));
+                addSignal(signal);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Генерация");
+            }
         }
 
         // Метод кнопки "Удалить"
