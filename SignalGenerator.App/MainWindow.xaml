@@ -147,6 +147,21 @@
                          VerticalAlignment="Center" Margin="4,0,0,0"/>
             </StackPanel>
 
+            <!-- Пересечения порога (задача 3.4) -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="40">
+                <Label Content="Порог:" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBox x:Name="ThresholdTextBox" Text="0" Width="45" Height="20"
+                         VerticalAlignment="Center" Margin="4,0,0,0"/>
+                <Button Content="Найти пересечения" Width="130" Margin="8,0,0,0"
+                        VerticalAlignment="Center" Click="Button_FindCrossings"/>
+                <Button Content="Очистить маркеры" Width="120" Margin="8,0,0,0"
+                        VerticalAlignment="Center" Click="Button_ClearMarkers"/>
+            </StackPanel>
+            <TextBlock x:Name="SummaryTextBlock" DockPanel.Dock="Top"
+                       Margin="10,4,10,0" Text="Найдено пересечений: 0"/>
+            <ListBox x:Name="MarkerListBox" DockPanel.Dock="Top" Height="90"
+                     Margin="10,4,10,0"/>
+
             <!-- StackPanel = ряд кнопок СОХРАНИТЬ/ЗАГРУЗИТЬ РАЗМЕТКУ ЗАШКАЛОВ -->
             <!-- ВАЖНО: это НЕ разметка окна (XAML). Это файл с кусками start;end -->
             <!-- DockPanel.Dock="Top" = прижать кверху -->
