@@ -14,26 +14,89 @@ namespace SignalGenerator.App // namespace = «общая папка имён»,
     // : Window = наше окно является окном WPF
     public partial class MainWindow : Window
     {
-        // List = список. SingleChannelSignal = один сигнал.
-        // signalList хранит ВСЕ сигналы, которые уже добавили на график
         private List<SingleChannelSignal> signalList = new List<SingleChannelSignal>();
-
-        // Список зашкалов. (int start, int end) = пара чисел: начало и конец куска
-        // Это индексы точек в массиве, НЕ секунды
         private List<(int start, int end)> outOfRangeMarkers = new List<(int, int)>();
+
+        private readonly ThresholdAnalyzer _analyzer = new ThresholdAnalyzer();
+        private SignalMarkerRenderer _markerRenderer;
+        private SignalAnalysisResult _analysisResult;
 
         public MainWindow()
         {
             InitializeComponent();
             SignalTypeComboBox.ItemsSource = Enum.GetValues(typeof(SignalType));
             SignalTypeComboBox.SelectedIndex = 0;
+
+            _markerRenderer = new SignalMarkerRenderer(WpfPlot1.Plot);
+            _analyzer.MarkerDetected += ShowMarker;
+            _analyzer.MarkerDetected += AppendMarkerRow;
+        }
+
+        private void ShowMarker(object sender, MarkerDetectedEventArgs e)
+        {
+            _markerRenderer.AddMarker(e.Time, e.Value, e.Marker.Direction);
+        }
+
+        private void AppendMarkerRow(object sender, MarkerDetectedEventArgs e)
+        {
+            string direction = e.Marker.Direction == CrossingDirection.Up ? "вверх" : "вниз";
+            string time = e.Time.ToString("0.000", CultureInfo.GetCultureInfo("ru-RU"));
+            MarkerListBox.Items.Add($"{time} с; {e.Value}; {direction}");
+        }
+
+        private void ClearAnalysis()
+        {
+            if (_markerRenderer != null)
+                _markerRenderer.ClearMarkers();
+            MarkerListBox.Items.Clear();
+            SummaryTextBlock.Text = "Найдено пересечений: 0";
+            _analysisResult = null;
         }
 
         private void addSignal(SingleChannelSignal signal)
         {
+            ClearAnalysis();
             signalList.Add(signal);
             WpfPlot1.Plot.Add.ScatterLine(signal.TimeTick, signal.Data);
             WpfPlot1.Plot.Axes.AutoScale();
+            WpfPlot1.Refresh();
+        }
+
+        private void Button_FindCrossings(object sender, RoutedEventArgs e)
+        {
+            if (signalList.Count == 0)
+            {
+                MessageBox.Show("Нет сигнала для анализа.", "Пересечения");
+                return;
+            }
+
+            if (!float.TryParse(ThresholdTextBox.Text, NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out float threshold) ||
+                float.IsNaN(threshold) || float.IsInfinity(threshold))
+            {
+                MessageBox.Show("Некорректное значение порога.", "Пересечения");
+                return;
+            }
+
+            ClearAnalysis();
+            var signal = signalList[signalList.Count - 1];
+            try
+            {
+                _analysisResult = _analyzer.Analyze(signal, threshold);
+                SummaryTextBlock.Text =
+                    $"Найдено пересечений: {_analysisResult.Markers.Count}";
+            }
+            catch (ArgumentException ex)
+            {
+                ClearAnalysis();
+                MessageBox.Show(ex.Message, "Пересечения");
+            }
+            WpfPlot1.Refresh();
+        }
+
+        private void Button_ClearMarkers(object sender, RoutedEventArgs e)
+        {
+            ClearAnalysis();
             WpfPlot1.Refresh();
         }
 
@@ -112,25 +175,19 @@ namespace SignalGenerator.App // namespace = «общая папка имён»,
             }
         }
 
-        // Метод кнопки "Удалить"
         private void Button_Delete(object sender, RoutedEventArgs e)
         {
-            // if = если. Count = сколько элементов в списке. == 0 значит пусто
-            // return = сразу выйти из метода, дальше код не выполнять
             if (signalList.Count == 0) return;
 
-            // RemoveAt = удалить элемент по номеру. Count-1 = последний элемент
+            ClearAnalysis();
             signalList.RemoveAt(signalList.Count - 1);
 
-            // PlottableList = список всего, что нарисовано на графике
             var list = WpfPlot1.Plot.PlottableList;
-
-            // Если на графике что-то есть — удалить последнюю нарисованную штуку
             if (list.Count > 0)
                 WpfPlot1.Plot.Remove(list[list.Count - 1]);
 
-            WpfPlot1.Plot.Axes.AutoScale(); // подогнать оси заново
-            WpfPlot1.Refresh();             // обновить картинку
+            WpfPlot1.Plot.Axes.AutoScale();
+            WpfPlot1.Refresh();
         }
 
         // Метод кнопки "Сумма"
@@ -159,13 +216,13 @@ namespace SignalGenerator.App // namespace = «общая папка имён»,
             }
         }
 
-        // Метод кнопки "Сброс"
         private void Button_Clear(object sender, RoutedEventArgs e)
         {
-            signalList.Clear();          // Clear = очистить список сигналов полностью
-            outOfRangeMarkers.Clear();   // очистить список зашкалов
-            WpfPlot1.Plot.Clear();       // стереть всё с графика
-            WpfPlot1.Refresh();          // обновить экран
+            ClearAnalysis();
+            signalList.Clear();
+            outOfRangeMarkers.Clear();
+            WpfPlot1.Plot.Clear();
+            WpfPlot1.Refresh();
         }
 
         // Метод кнопки "Загрузить" (загрузить СИГНАЛ из файла)
@@ -439,6 +496,7 @@ namespace SignalGenerator.App // namespace = «общая папка имён»,
                 var last = signalList[signalList.Count - 1];
                 var resampled = Resampler.Resample(last, newFreq);
 
+                ClearAnalysis();
                 signalList.RemoveAt(signalList.Count - 1);
                 var list = WpfPlot1.Plot.PlottableList;
                 if (list.Count > 0)
