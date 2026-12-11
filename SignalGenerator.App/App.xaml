@@ -1,0 +1,15 @@
+﻿<!--
+  App.xaml = СТАРТ программы.
+  StartupUri="MainWindow.xaml" = при запуске сразу открыть главное окно.
+  Application.Resources = общие стили (у нас пусто — это нормально).
+-->
+<Application x:Class="SignalGenerator.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SignalGenerator.App"
+             StartupUri="MainWindow.xaml">
+    <!-- Пустой блок ресурсов. Можно не трогать. -->
+    <Application.Resources>
+         
+    </Application.Resources>
+</Application>
